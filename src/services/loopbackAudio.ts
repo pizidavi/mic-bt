@@ -3,6 +3,7 @@ import { PERMISSIONS, RESULTS, request } from 'react-native-permissions';
 
 import LoopbackAudioModule from '../../modules/loopback-audio/src/LoopbackAudioModule';
 import { LOOPBACK_STATE, LOOPBACK_STOP_REASON } from '../type/enum';
+import { clampGainDb } from '../util/audio';
 
 export type LoopbackStatus = {
   state: LOOPBACK_STATE;
@@ -34,6 +35,18 @@ export const loopbackAudio = {
   },
   stop() {
     return LoopbackAudioModule.stop();
+  },
+  setGain(db: number) {
+    return LoopbackAudioModule.setGain(clampGainDb(db));
+  },
+  setMuted(muted: boolean) {
+    return LoopbackAudioModule.setMuted(muted);
+  },
+  onLevel(listener: (levelDb: number) => void) {
+    const subscription = LoopbackAudioModule.addListener('onLevel', event =>
+      listener(event.levelDb),
+    );
+    return () => subscription.remove();
   },
   onStateChanged(listener: (status: LoopbackStatus) => void) {
     return LoopbackAudioModule.addListener('onStateChanged', event =>

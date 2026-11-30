@@ -9,6 +9,9 @@
     "status-running": "In riproduzione",
     "status-stopped": "Fermato",
     "restart": "Riavvia",
-    "reason-focus-loss": "L'audio è stato interrotto da un'altra app, come una telefonata"
+    "reason-focus-loss": "L'audio è stato interrotto da un'altra app, come una telefonata",
+    "gain": "Guadagno",
+    "mute": "Muto",
+    "unmute": "Riattiva"
   }
 }

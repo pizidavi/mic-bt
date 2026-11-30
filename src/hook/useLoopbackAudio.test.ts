@@ -65,23 +65,24 @@ const serviceMock = vi.hoisted(() => {
 });
 
 const storeMock = vi.hoisted(() => {
-  type StoreState = {
-    state: string;
-    reason: string | null;
-    setStatus: (status: { state: string; reason: string | null }) => void;
-  };
-  const state: StoreState = {
+  type StoreStatus = { state: string; reason: string | null };
+  const state: StoreStatus & { setStatus: (status: StoreStatus) => void } = {
     state: 'idle',
     reason: null,
     setStatus: status => Object.assign(state, status),
   };
   return {
     state,
-    set: (status: { state: string; reason: string | null }) => Object.assign(state, status),
-    useLoopbackStore: (selector: (s: StoreState) => unknown) => selector(state),
+    set: (status: StoreStatus) => Object.assign(state, status),
+    useLoopbackStore: (selector: (s: typeof state) => unknown) => selector(state),
   };
 });
-const loggerMock = vi.hoisted(() => ({ error: vi.fn() }));
+const loggerMock = vi.hoisted(() => ({
+  error: vi.fn(),
+  warn: vi.fn(),
+  info: vi.fn(),
+  debug: vi.fn(),
+}));
 
 vi.mock('../services/loopbackAudio', () => ({ loopbackAudio: serviceMock }));
 vi.mock('../store/store', () => ({ useLoopbackStore: storeMock.useLoopbackStore }));
@@ -97,18 +98,16 @@ const useLoopbackAudioState = () => {
 };
 
 const resetMocks = () => {
+  harness.reset();
   serviceMock.reset();
   serviceMock.start.mockReset().mockResolvedValue(true);
   serviceMock.stop.mockReset().mockResolvedValue(true);
-  loggerMock.error.mockReset();
+  Object.values(loggerMock).forEach(mock => mock.mockReset());
+  storeMock.set({ state: LOOPBACK_STATE.IDLE, reason: null });
 };
 
 describe('useLoopbackAudio', () => {
-  beforeEach(() => {
-    harness.reset();
-    resetMocks();
-    storeMock.set({ state: LOOPBACK_STATE.IDLE, reason: null });
-  });
+  beforeEach(resetMocks);
 
   describe('status pipeline', () => {
     it('subscribes to native state changes and updates the store', () => {
