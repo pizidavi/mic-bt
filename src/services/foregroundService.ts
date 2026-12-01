@@ -39,7 +39,6 @@ export const registerForegroundService = () => {
 
 export const foregroundService = {
   async start() {
-    await notifee.requestPermission().catch(e => appLog.warn('Notification permission failed', e));
     const { speakerName } = await loopbackAudio.getAudioOutputInfo();
     await notifee.createChannel({
       id: CHANNEL_ID,

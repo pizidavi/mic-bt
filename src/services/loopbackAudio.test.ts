@@ -8,14 +8,14 @@ const nativeMock = vi.hoisted(() => ({
   getAudioOutputInfo: vi.fn<() => Promise<{ btActive: boolean; speakerName: string | null }>>(),
   addListener: vi.fn(),
 }));
-const permissionsMock = vi.hoisted(() => ({ request: vi.fn() }));
+const permissionsMock = vi.hoisted(() => ({ check: vi.fn() }));
 const platformMock = vi.hoisted(() => ({ Platform: { OS: 'android' } }));
 
 vi.mock('../../modules/loopback-audio/src/LoopbackAudioModule', () => ({ default: nativeMock }));
 vi.mock('react-native-permissions', () => ({
   PERMISSIONS: { ANDROID: { RECORD_AUDIO: 'android.permission.RECORD_AUDIO' } },
   RESULTS: { GRANTED: 'granted' },
-  request: permissionsMock.request,
+  check: permissionsMock.check,
 }));
 vi.mock('react-native', () => platformMock);
 
@@ -32,19 +32,25 @@ describe('loopbackAudio', () => {
       .mockReset()
       .mockResolvedValue({ btActive: false, speakerName: null });
     nativeMock.addListener.mockReset().mockReturnValue({ remove: vi.fn() });
-    permissionsMock.request.mockReset().mockResolvedValue('granted');
+    permissionsMock.check.mockReset().mockResolvedValue('granted');
     platformMock.Platform.OS = 'android';
   });
 
   describe('start and stop', () => {
-    it('requests the mic permission and starts the native loopback', async () => {
+    it('checks the mic permission and starts the native loopback', async () => {
       await expect(loopbackAudio.start()).resolves.toBe(true);
-      expect(permissionsMock.request).toHaveBeenCalledWith('android.permission.RECORD_AUDIO');
+      expect(permissionsMock.check).toHaveBeenCalledWith('android.permission.RECORD_AUDIO');
       expect(nativeMock.start).toHaveBeenCalledTimes(1);
     });
 
     it('does not start the native loopback when the permission is denied', async () => {
-      permissionsMock.request.mockResolvedValue('denied');
+      permissionsMock.check.mockResolvedValue('denied');
+      await expect(loopbackAudio.start()).resolves.toBe(false);
+      expect(nativeMock.start).not.toHaveBeenCalled();
+    });
+
+    it('does not start the native loopback when the permission is blocked', async () => {
+      permissionsMock.check.mockResolvedValue('blocked');
       await expect(loopbackAudio.start()).resolves.toBe(false);
       expect(nativeMock.start).not.toHaveBeenCalled();
     });
@@ -52,7 +58,7 @@ describe('loopbackAudio', () => {
     it('does not start the native loopback outside android', async () => {
       platformMock.Platform.OS = 'ios';
       await expect(loopbackAudio.start()).resolves.toBe(false);
-      expect(permissionsMock.request).not.toHaveBeenCalled();
+      expect(permissionsMock.check).not.toHaveBeenCalled();
       expect(nativeMock.start).not.toHaveBeenCalled();
     });
 

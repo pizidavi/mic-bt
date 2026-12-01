@@ -14,7 +14,10 @@
     "reason-speaker-disconnected": "L'altoparlante Bluetooth si è disconnesso",
     "gain": "Guadagno",
     "mute": "Muto",
-    "unmute": "Riattiva"
+    "unmute": "Riattiva",
+    "mic-permission-title": "Permesso del microfono richiesto",
+    "open-settings": "Apri impostazioni",
+    "not-now": "Non ora"
   },
   "notification": {
     "mic-live": "Microfono attivo",

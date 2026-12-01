@@ -82,6 +82,9 @@ const storeMock = vi.hoisted(() => {
     useLoopbackStore: (selector: (s: typeof state) => unknown) => selector(state),
   };
 });
+const gateMock = vi.hoisted(() => ({
+  ensurePermitted: vi.fn<() => Promise<PermissionsStatus>>(),
+}));
 const loggerMock = vi.hoisted(() => ({
   error: vi.fn(),
   warn: vi.fn(),
@@ -94,13 +97,22 @@ vi.mock('../services/foregroundService', () => ({ foregroundService: foregroundS
 vi.mock('../store/store', () => ({ useLoopbackStore: storeMock.useLoopbackStore }));
 vi.mock('../util/logger', () => ({ appLog: loggerMock }));
 
-import { LOOPBACK_STATE, LOOPBACK_STOP_REASON } from '../type/enum';
+import { type PermissionsStatus } from '../services/permissions';
+import { LOOPBACK_STATE, LOOPBACK_STOP_REASON, PERMISSION_STATE } from '../type/enum';
 import { useLoopbackAudio } from './useLoopbackAudio';
+
+const flushTicks = async () => {
+  await Promise.resolve();
+  await Promise.resolve();
+  await Promise.resolve();
+  await Promise.resolve();
+  await Promise.resolve();
+};
 
 const useLoopbackAudioState = () => {
   // eslint-disable-next-line react/immutability
   harness.state.cursor = 0;
-  return useLoopbackAudio();
+  return useLoopbackAudio(gateMock.ensurePermitted);
 };
 
 const resetMocks = () => {
@@ -110,6 +122,10 @@ const resetMocks = () => {
   serviceMock.stop.mockReset().mockResolvedValue(true);
   foregroundServiceMock.start.mockReset().mockImplementation(() => Promise.resolve());
   foregroundServiceMock.stop.mockReset().mockImplementation(() => Promise.resolve());
+  gateMock.ensurePermitted.mockReset().mockResolvedValue({
+    mic: PERMISSION_STATE.GRANTED,
+    notifications: PERMISSION_STATE.GRANTED,
+  });
   Object.values(loggerMock).forEach(mock => mock.mockReset());
   storeMock.set({ state: LOOPBACK_STATE.IDLE, reason: null });
 };
@@ -215,15 +231,15 @@ describe('useLoopbackAudio', () => {
 
       const first = useLoopbackAudioState().start();
       await useLoopbackAudioState().start();
+      await flushTicks();
 
       expect(serviceMock.start).toHaveBeenCalledTimes(1);
 
       resolveStart(true);
       await first;
 
-      const result = useLoopbackAudioState();
-      expect(result.running).toBe(true);
-      expect(result.busy).toBe(false);
+      expect(useLoopbackAudioState().running).toBe(true);
+      expect(useLoopbackAudioState().busy).toBe(false);
     });
 
     it('ignores stop while busy', async () => {
@@ -289,6 +305,87 @@ describe('useLoopbackAudio', () => {
         expect(storeMock.state.reason).toBeNull();
       },
     );
+  });
+
+  describe('permission gating', () => {
+    it('re-asks the permissions before every start', async () => {
+      await useLoopbackAudioState().start();
+      await useLoopbackAudioState().start();
+
+      expect(gateMock.ensurePermitted).toHaveBeenCalledTimes(2);
+    });
+
+    it('refuses the start when the mic permission is denied', async () => {
+      gateMock.ensurePermitted.mockResolvedValue({
+        mic: PERMISSION_STATE.DENIED,
+        notifications: PERMISSION_STATE.GRANTED,
+      });
+
+      await expect(useLoopbackAudioState().start()).resolves.toBe(false);
+
+      const result = useLoopbackAudioState();
+      expect(serviceMock.start).not.toHaveBeenCalled();
+      expect(foregroundServiceMock.start).not.toHaveBeenCalled();
+      expect(result.running).toBe(false);
+      expect(result.busy).toBe(false);
+      expect(loggerMock.warn).toHaveBeenCalledTimes(1);
+    });
+
+    it('refuses the start when the mic permission is blocked', async () => {
+      gateMock.ensurePermitted.mockResolvedValue({
+        mic: PERMISSION_STATE.BLOCKED,
+        notifications: PERMISSION_STATE.DENIED,
+      });
+
+      await expect(useLoopbackAudioState().start()).resolves.toBe(false);
+
+      expect(serviceMock.start).not.toHaveBeenCalled();
+      expect(useLoopbackAudioState().running).toBe(false);
+    });
+
+    it('starts even when only the notification permission is denied', async () => {
+      gateMock.ensurePermitted.mockResolvedValue({
+        mic: PERMISSION_STATE.GRANTED,
+        notifications: PERMISSION_STATE.DENIED,
+      });
+
+      await useLoopbackAudioState().start();
+
+      expect(serviceMock.start).toHaveBeenCalledTimes(1);
+      expect(foregroundServiceMock.start).toHaveBeenCalledTimes(1);
+      expect(useLoopbackAudioState().running).toBe(true);
+    });
+
+    it('refuses the start when the permission request fails', async () => {
+      gateMock.ensurePermitted.mockRejectedValue(new Error('boom'));
+
+      await expect(useLoopbackAudioState().start()).resolves.toBe(false);
+
+      const result = useLoopbackAudioState();
+      expect(serviceMock.start).not.toHaveBeenCalled();
+      expect(result.busy).toBe(false);
+      expect(loggerMock.error).toHaveBeenCalledTimes(1);
+    });
+
+    it('ignores start while the permissions are being re-asked', async () => {
+      let resolveGate: (status: PermissionsStatus) => void = status => status;
+      gateMock.ensurePermitted.mockReturnValue(
+        new Promise<PermissionsStatus>(resolve => {
+          resolveGate = resolve;
+        }),
+      );
+
+      const first = useLoopbackAudioState().start();
+      await useLoopbackAudioState().start();
+
+      expect(gateMock.ensurePermitted).toHaveBeenCalledTimes(1);
+
+      resolveGate({ mic: PERMISSION_STATE.GRANTED, notifications: PERMISSION_STATE.GRANTED });
+      await first;
+
+      expect(serviceMock.start).toHaveBeenCalledTimes(1);
+      expect(useLoopbackAudioState().busy).toBe(false);
+    });
   });
 
   describe('error handling', () => {
