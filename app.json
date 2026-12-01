@@ -10,7 +10,22 @@
     "android": {
       "package": "app.pizidavi.micbt"
     },
-    "plugins": ["expo-localization", "expo-router", "expo-status-bar", "expo-system-ui"],
+    "plugins": [
+      "expo-localization",
+      "expo-router",
+      "expo-status-bar",
+      "expo-system-ui",
+      [
+        "react-native-notify-kit",
+        {
+          "android": {
+            "foregroundService": {
+              "types": ["microphone"]
+            }
+          }
+        }
+      ]
+    ],
     "experiments": {
       "typedRoutes": true
     }

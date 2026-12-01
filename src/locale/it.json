@@ -15,5 +15,12 @@
     "gain": "Guadagno",
     "mute": "Muto",
     "unmute": "Riattiva"
+  },
+  "notification": {
+    "mic-live": "Microfono attivo",
+    "streaming": "In streaming su {{speaker}}",
+    "streaming-no-speaker": "In streaming",
+    "stop": "Ferma",
+    "channel": "Microfono"
   }
 }

@@ -15,5 +15,12 @@
     "gain": "Gain",
     "mute": "Mute",
     "unmute": "Unmute"
+  },
+  "notification": {
+    "mic-live": "Mic live",
+    "streaming": "Streaming to {{speaker}}",
+    "streaming-no-speaker": "Streaming",
+    "stop": "Stop",
+    "channel": "Microphone"
   }
 }
