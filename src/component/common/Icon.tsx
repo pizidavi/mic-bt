@@ -5,10 +5,19 @@ import { useCSSVariable } from 'uniwind';
 
 import type { TestId } from '../../util/test';
 
+type IconColor =
+  | 'primary'
+  | 'primary-foreground'
+  | 'foreground'
+  | 'muted-foreground'
+  | 'destructive'
+  | 'destructive-foreground';
+
 type IconBaseProps = {
   icon: LucideIcon;
   size?: number;
-  color?: 'primary' | 'primary-foreground' | 'foreground' | 'muted-foreground' | 'destructive';
+  color?: IconColor;
+  fill?: boolean;
   className?: string;
   disabled?: boolean;
 };
@@ -25,6 +34,7 @@ function Icon(props: IconProps) {
     icon: IconComponent,
     size = 24,
     color = 'foreground',
+    fill = false,
     className,
     onPress,
     testId,
@@ -38,12 +48,14 @@ function Icon(props: IconProps) {
     colorForeground,
     colorMutedForeground,
     colorDestructive,
+    colorDestructiveForeground,
   ] = useCSSVariable([
     '--primary',
     '--primary-foreground',
     '--foreground',
     '--muted-foreground',
     '--destructive',
+    '--destructive-foreground',
   ] satisfies `--${typeof color}`[]);
 
   // Memo
@@ -61,6 +73,8 @@ function Icon(props: IconProps) {
         return colorMutedForeground?.toString() ?? '#888888';
       case 'destructive':
         return colorDestructive?.toString() ?? '#dc2626';
+      case 'destructive-foreground':
+        return colorDestructiveForeground?.toString() ?? '#fff';
       default:
         color satisfies never;
     }
@@ -71,6 +85,7 @@ function Icon(props: IconProps) {
     colorForeground,
     colorMutedForeground,
     colorDestructive,
+    colorDestructiveForeground,
   ]);
 
   // Render
@@ -82,7 +97,7 @@ function Icon(props: IconProps) {
       style={({ pressed }) => [{ opacity: pressed ? 0.8 : 1 }]}
       disabled={disabled}
     >
-      <IconComponent size={size} color={iconColor} />
+      <IconComponent size={size} color={iconColor} fill={fill ? iconColor : 'none'} />
     </ContainerComponent>
   );
 }
