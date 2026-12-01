@@ -63,7 +63,7 @@ function App() {
         className={clx('self-center text-h5 font-semibold', STATUS_CLASS[state])}
       />
       {stopped && reason !== null && <StopReasonBanner reason={reason} onRestart={start} />}
-      <View className='bg-surface gap-base p-base rounded'>
+      <View className='gap-base bg-surface p-base rounded'>
         <VuMeter testId={testId('home-vu-meter')} level={level} />
         <GainControl gain={gain} running={running} onGainChange={setGain} />
         <Button

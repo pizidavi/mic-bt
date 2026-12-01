@@ -30,7 +30,7 @@ function StopReasonBanner(props: StopReasonBannerProps) {
   return (
     <View
       testID={testId('home-stop-reason-banner')}
-      className='border-destructive gap-base p-base rounded border'
+      className='gap-base border-destructive p-base rounded border'
     >
       <LocaleText testId={testId('home-stop-reason')} text={REASON_TEXT[reason]} />
       <Button

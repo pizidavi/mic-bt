@@ -22,7 +22,7 @@ function MicPermissionModalCard(props: MicPermissionModalCardProps) {
 
   // Render
   return (
-    <View className='bg-background gap-base p-base border-primary w-full rounded border'>
+    <View className='gap-base border-primary bg-background p-base w-full rounded border'>
       <Icon icon={MicOff} size={48} color='primary' className='self-center' />
       <LocaleText
         testId={testId('home-mic-permission-title')}

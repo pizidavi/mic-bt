@@ -2,6 +2,7 @@ import { defineConfig } from 'oxlint';
 
 export default defineConfig({
   plugins: ['react'],
+  jsPlugins: ['oxlint-tailwindcss'],
   categories: {
     correctness: 'error',
     perf: 'error',
@@ -26,9 +27,30 @@ export default defineConfig({
     'react/jsx-props-no-spreading': 'off',
     'react/react-in-jsx-scope': 'off',
     'react/forbid-component-props': 'off',
+    'tailwindcss/no-conflicting-classes': 'error',
+    'tailwindcss/no-contradicting-variants': 'error',
+    'tailwindcss/no-dark-without-light': 'error',
+    'tailwindcss/no-duplicate-classes': 'error',
+    'tailwindcss/no-dynamic-classes': 'error',
+    'tailwindcss/no-unknown-classes': 'error',
+    'tailwindcss/enforce-canonical': 'error',
+    'tailwindcss/enforce-negative-arbitrary-values': 'error',
+    'tailwindcss/no-deprecated-classes': 'error',
+    'tailwindcss/no-unnecessary-arbitrary-value': 'error',
+    'tailwindcss/consistent-variant-order': 'error',
+    'tailwindcss/enforce-consistent-important-position': 'error',
+    'tailwindcss/enforce-consistent-variable-syntax': 'error',
+    'tailwindcss/enforce-shorthand': 'error',
+    'tailwindcss/enforce-sort-order': 'off',
+    'tailwindcss/no-hardcoded-colors': 'error',
   },
   ignorePatterns: ['.expo/**', 'android/**', 'ios/**', 'uniwind-types.d.ts'],
   options: {
     typeAware: true,
+  },
+  settings: {
+    tailwindcss: {
+      entryPoint: 'src/global.css',
+    },
   },
 });

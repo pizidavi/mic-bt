@@ -23,7 +23,7 @@ function BtIndicator(props: BtIndicatorProps) {
   return (
     <View
       testID={testId('home-bt-indicator')}
-      className='bg-surface gap-sm px-base py-sm flex-row items-center self-start rounded-full'
+      className='gap-sm bg-surface px-base py-sm flex-row items-center self-start rounded-full'
     >
       <Icon icon={Bluetooth} color={btActive ? 'primary' : 'muted-foreground'} />
       <LocaleText

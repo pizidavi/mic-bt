@@ -79,7 +79,7 @@ function Slider(props: SliderProps) {
         />
       </View>
       <View
-        className='border-primary bg-background absolute h-6 w-6 rounded-full border-2'
+        className='border-primary bg-background absolute size-6 rounded-full border-2'
         pointerEvents='none'
         style={{ left: `${percent}%`, marginLeft: -12 }}
       />
