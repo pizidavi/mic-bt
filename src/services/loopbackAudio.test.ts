@@ -5,6 +5,7 @@ const nativeMock = vi.hoisted(() => ({
   stop: vi.fn<() => Promise<boolean>>(),
   setGain: vi.fn<(value: number) => Promise<number>>(),
   setMuted: vi.fn<(muted: boolean) => Promise<boolean>>(),
+  getAudioOutputInfo: vi.fn<() => Promise<{ btActive: boolean; speakerName: string | null }>>(),
   addListener: vi.fn(),
 }));
 const permissionsMock = vi.hoisted(() => ({ request: vi.fn() }));
@@ -27,6 +28,9 @@ describe('loopbackAudio', () => {
     nativeMock.stop.mockReset().mockResolvedValue(true);
     nativeMock.setGain.mockReset().mockImplementation((value: number) => Promise.resolve(value));
     nativeMock.setMuted.mockReset().mockResolvedValue(true);
+    nativeMock.getAudioOutputInfo
+      .mockReset()
+      .mockResolvedValue({ btActive: false, speakerName: null });
     nativeMock.addListener.mockReset().mockReturnValue({ remove: vi.fn() });
     permissionsMock.request.mockReset().mockResolvedValue('granted');
     platformMock.Platform.OS = 'android';
@@ -96,6 +100,25 @@ describe('loopbackAudio', () => {
       });
     });
 
+    it('maps a speaker disconnected stop event to the stop reason', () => {
+      const listener = vi.fn();
+      const emitters: Array<(event: { state: string }) => void> = [];
+      nativeMock.addListener.mockImplementation((_name, emit) => {
+        emitters.push(emit);
+        return { remove: vi.fn() };
+      });
+
+      loopbackAudio.onStateChanged(listener);
+      const [emit] = emitters;
+
+      emit({ state: 'stopped:speaker-disconnected' });
+
+      expect(listener).toHaveBeenLastCalledWith({
+        state: LOOPBACK_STATE.STOPPED,
+        reason: LOOPBACK_STOP_REASON.SPEAKER_DISCONNECTED,
+      });
+    });
+
     it('falls back to idle on unknown native state events', () => {
       const listener = vi.fn();
       const emitters: Array<(event: { state: string }) => void> = [];
@@ -119,6 +142,52 @@ describe('loopbackAudio', () => {
       const subscription = loopbackAudio.onStateChanged(vi.fn());
 
       subscription.remove();
+
+      expect(remove).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('audio output info', () => {
+    it('returns the audio output info from the native module', async () => {
+      nativeMock.getAudioOutputInfo.mockResolvedValue({ btActive: true, speakerName: 'JBL Flip' });
+
+      await expect(loopbackAudio.getAudioOutputInfo()).resolves.toEqual({
+        btActive: true,
+        speakerName: 'JBL Flip',
+      });
+      expect(nativeMock.getAudioOutputInfo).toHaveBeenCalledTimes(1);
+    });
+
+    it('forwards output change events to the listener', () => {
+      const nativeHandler =
+        vi.fn<(event: { btActive: boolean; speakerName: string | null }) => void>();
+      nativeMock.addListener.mockImplementationOnce(
+        (
+          _event: string,
+          handler: (event: { btActive: boolean; speakerName: string | null }) => void,
+        ) => {
+          nativeHandler.mockImplementation(handler);
+          return { remove: vi.fn() };
+        },
+      );
+      const listener = vi.fn();
+
+      loopbackAudio.onAudioOutputChanged(listener);
+
+      nativeHandler({ btActive: true, speakerName: 'JBL Flip' });
+      expect(listener).toHaveBeenLastCalledWith({ btActive: true, speakerName: 'JBL Flip' });
+
+      nativeHandler({ btActive: false, speakerName: null });
+      expect(listener).toHaveBeenLastCalledWith({ btActive: false, speakerName: null });
+    });
+
+    it('unsubscribes from output change events through the native subscription', () => {
+      const remove = vi.fn();
+      nativeMock.addListener.mockReturnValue({ remove });
+
+      const unsubscribe = loopbackAudio.onAudioOutputChanged(vi.fn());
+
+      unsubscribe();
 
       expect(remove).toHaveBeenCalledTimes(1);
     });

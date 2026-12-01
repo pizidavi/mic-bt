@@ -40,6 +40,17 @@ describe('useLoopbackStore', () => {
     expect(useLoopbackStore.getState().reason).toBe(LOOPBACK_STOP_REASON.FOCUS_LOSS);
   });
 
+  it('transitions to stopped with the speaker disconnected reason', () => {
+    useLoopbackStore.getState().setStatus({ state: LOOPBACK_STATE.RUNNING, reason: null });
+    useLoopbackStore.getState().setStatus({
+      state: LOOPBACK_STATE.STOPPED,
+      reason: LOOPBACK_STOP_REASON.SPEAKER_DISCONNECTED,
+    });
+
+    expect(useLoopbackStore.getState().state).toBe(LOOPBACK_STATE.STOPPED);
+    expect(useLoopbackStore.getState().reason).toBe(LOOPBACK_STOP_REASON.SPEAKER_DISCONNECTED);
+  });
+
   it('clears the reason when going back to idle', () => {
     useLoopbackStore.getState().setStatus({
       state: LOOPBACK_STATE.STOPPED,

@@ -119,14 +119,17 @@ describe('useLoopbackAudio', () => {
       expect(storeMock.state.state).toBe(LOOPBACK_STATE.RUNNING);
     });
 
-    it('maps a focus loss stop to the store reason', () => {
-      useLoopbackAudioState();
+    it.each([[LOOPBACK_STOP_REASON.FOCUS_LOSS], [LOOPBACK_STOP_REASON.SPEAKER_DISCONNECTED]])(
+      'maps a %s stop to the store reason',
+      reason => {
+        useLoopbackAudioState();
 
-      serviceMock.emit({ state: LOOPBACK_STATE.STOPPED, reason: LOOPBACK_STOP_REASON.FOCUS_LOSS });
+        serviceMock.emit({ state: LOOPBACK_STATE.STOPPED, reason });
 
-      expect(storeMock.state.state).toBe(LOOPBACK_STATE.STOPPED);
-      expect(storeMock.state.reason).toBe(LOOPBACK_STOP_REASON.FOCUS_LOSS);
-    });
+        expect(storeMock.state.state).toBe(LOOPBACK_STATE.STOPPED);
+        expect(storeMock.state.reason).toBe(reason);
+      },
+    );
 
     it('exposes the running flag from the store state', () => {
       const initial = useLoopbackAudioState();
@@ -247,21 +250,24 @@ describe('useLoopbackAudio', () => {
       expect(useLoopbackAudioState().running).toBe(false);
     });
 
-    it('restarts after a focus loss stop with one tap', async () => {
-      await useLoopbackAudioState().start();
+    it.each([[LOOPBACK_STOP_REASON.FOCUS_LOSS], [LOOPBACK_STOP_REASON.SPEAKER_DISCONNECTED]])(
+      'restarts after a %s stop with one tap',
+      async reason => {
+        await useLoopbackAudioState().start();
 
-      serviceMock.emit({ state: LOOPBACK_STATE.STOPPED, reason: LOOPBACK_STOP_REASON.FOCUS_LOSS });
+        serviceMock.emit({ state: LOOPBACK_STATE.STOPPED, reason });
 
-      const stopped = useLoopbackAudioState();
-      expect(stopped.stopped).toBe(true);
-      expect(stopped.reason).toBe(LOOPBACK_STOP_REASON.FOCUS_LOSS);
+        const stopped = useLoopbackAudioState();
+        expect(stopped.stopped).toBe(true);
+        expect(stopped.reason).toBe(reason);
 
-      await stopped.start();
+        await stopped.start();
 
-      expect(serviceMock.start).toHaveBeenCalledTimes(2);
-      expect(storeMock.state.state).toBe(LOOPBACK_STATE.RUNNING);
-      expect(storeMock.state.reason).toBeNull();
-    });
+        expect(serviceMock.start).toHaveBeenCalledTimes(2);
+        expect(storeMock.state.state).toBe(LOOPBACK_STATE.RUNNING);
+        expect(storeMock.state.reason).toBeNull();
+      },
+    );
   });
 
   describe('error handling', () => {

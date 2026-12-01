@@ -13,6 +13,16 @@ const engineSource = readFileSync(
   'utf8',
 );
 
+const moduleSource = readFileSync(
+  fileURLToPath(
+    new URL(
+      '../../modules/loopback-audio/android/src/main/java/expo/modules/loopbackaudio/LoopbackAudioModule.kt',
+      import.meta.url,
+    ),
+  ),
+  'utf8',
+);
+
 const builderSection = (builder: string) =>
   engineSource.split(`${builder}.Builder()`).at(1)?.split('.setAudioFormat').at(0) ?? '';
 
@@ -49,5 +59,28 @@ describe('loopbackAudio native routing', () => {
 
   it('keeps the playback queue shallow to bound end-to-end latency', () => {
     expect(engineSource).toContain('QUEUE_CAPACITY = 4');
+  });
+});
+
+describe('loopbackAudio native output monitoring', () => {
+  it('reports the active bluetooth a2dp output with the speaker name', () => {
+    expect(moduleSource).toContain('AsyncFunction("getAudioOutputInfo")');
+    expect(moduleSource).toContain('AudioDeviceInfo.TYPE_BLUETOOTH_A2DP');
+    expect(moduleSource).toContain('"speakerName"');
+  });
+
+  it('emits onAudioOutputChanged on device changes and becoming noisy', () => {
+    expect(moduleSource).toContain('registerAudioDeviceCallback');
+    expect(moduleSource).toContain('AudioManager.ACTION_AUDIO_BECOMING_NOISY');
+    expect(moduleSource).toContain('"onAudioOutputChanged"');
+  });
+
+  it('auto-stops the running loop with the speaker disconnected reason on output loss', () => {
+    expect(moduleSource).toContain(
+      'stopForReason(AudioLoopbackEngine.REASON_SPEAKER_DISCONNECTED)',
+    );
+    expect(moduleSource).toContain('engine.isRunning');
+    expect(engineSource).toContain('REASON_SPEAKER_DISCONNECTED = "speaker-disconnected"');
+    expect(engineSource).toContain('fun stopForReason(reason: String)');
   });
 });
