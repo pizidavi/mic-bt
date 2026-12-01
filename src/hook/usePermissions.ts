@@ -32,16 +32,15 @@ export const usePermissions = () => {
 
   // Effect
   useEffect(() => {
-    permissions
-      .requestAll()
-      .then(setStatus)
-      .catch(e => appLog.error('Permission request failed', e));
-    const subscription = AppState.addEventListener('change', appState => {
-      if (appState !== 'active') return;
+    const refresh = () =>
       permissions
         .checkAll()
         .then(setStatus)
         .catch(e => appLog.error('Permission check failed', e));
+    refresh();
+    const subscription = AppState.addEventListener('change', appState => {
+      if (appState !== 'active') return;
+      refresh();
     });
     return () => subscription.remove();
   }, []);

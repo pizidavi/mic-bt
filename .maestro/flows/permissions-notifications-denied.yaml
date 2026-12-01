@@ -8,9 +8,6 @@ tags:
     microphone: GRANT
     notifications: DENY
 - launchApp: {}
-- tapOn:
-    id: android:id/button2
-    optional: true
 - assertVisible:
     id: home-screen
 - assertNotVisible:

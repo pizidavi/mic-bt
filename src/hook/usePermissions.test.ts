@@ -102,18 +102,19 @@ describe('usePermissions', () => {
   beforeEach(resetMocks);
 
   describe('app open', () => {
-    it('requests every permission on open without showing the modal', async () => {
+    it('checks the statuses silently on open without asking or showing the modal', async () => {
       usePermissionsState();
       await flush();
 
-      expect(serviceMock.requestAll).toHaveBeenCalledTimes(1);
+      expect(serviceMock.requestAll).not.toHaveBeenCalled();
+      expect(serviceMock.checkAll).toHaveBeenCalledTimes(1);
       const state = usePermissionsState();
       expect(state.status).toEqual(GRANTED);
       expect(state.modalVisible).toBe(false);
     });
 
-    it('keeps the app fully usable when the open request is denied', async () => {
-      serviceMock.requestAll.mockResolvedValue(MIC_DENIED);
+    it('keeps the app fully usable when the open check is denied', async () => {
+      serviceMock.checkAll.mockResolvedValue(MIC_DENIED);
 
       usePermissionsState();
       await flush();
@@ -123,8 +124,8 @@ describe('usePermissions', () => {
       expect(state.modalVisible).toBe(false);
     });
 
-    it('logs and keeps the initial status when the open request fails', async () => {
-      serviceMock.requestAll.mockRejectedValue(new Error('boom'));
+    it('logs and keeps the initial status when the open check fails', async () => {
+      serviceMock.checkAll.mockRejectedValue(new Error('boom'));
 
       usePermissionsState();
       await flush();
@@ -140,6 +141,7 @@ describe('usePermissions', () => {
   describe('app resume', () => {
     it('re-checks the statuses on every active transition', async () => {
       usePermissionsState();
+      await flush();
 
       appStateMock.emit('background');
       appStateMock.emit('active');
@@ -147,11 +149,12 @@ describe('usePermissions', () => {
       appStateMock.emit('active');
       await flush();
 
-      expect(serviceMock.checkAll).toHaveBeenCalledTimes(2);
+      expect(serviceMock.checkAll).toHaveBeenCalledTimes(3);
     });
 
     it('refreshes the statuses after returning from the settings', async () => {
       usePermissionsState();
+      await flush();
 
       serviceMock.checkAll.mockResolvedValue(MIC_DENIED);
       appStateMock.emit('active');
@@ -188,13 +191,14 @@ describe('usePermissions', () => {
       expect(usePermissionsState().status).toEqual(GRANTED);
     });
 
-    it('unsubscribes from app state changes on unmount', () => {
+    it('unsubscribes from app state changes on unmount', async () => {
       usePermissionsState();
+      await flush();
 
       harness.reset();
 
       appStateMock.emit('active');
-      expect(serviceMock.checkAll).not.toHaveBeenCalled();
+      expect(serviceMock.checkAll).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -204,7 +208,7 @@ describe('usePermissions', () => {
 
       const status = await usePermissionsState().ensurePermitted();
 
-      expect(serviceMock.requestAll).toHaveBeenCalledTimes(2);
+      expect(serviceMock.requestAll).toHaveBeenCalledTimes(1);
       expect(status).toEqual(MIC_DENIED);
       expect(usePermissionsState().status).toEqual(MIC_DENIED);
     });

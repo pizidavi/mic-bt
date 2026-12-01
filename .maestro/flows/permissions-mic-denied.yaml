@@ -8,19 +8,14 @@ tags:
     microphone: DENY
     notifications: GRANT
 - launchApp: {}
-- tapOn:
-    id: android:id/button2
 - assertVisible:
     id: home-screen
-- assertVisible:
-    id: home-start-button
 - assertNotVisible:
     id: home-mic-permission-modal
 - tapOn:
     id: home-start-button
 - tapOn:
     id: android:id/button2
-    optional: true
 - extendedWaitUntil:
     visible:
       id: home-mic-permission-modal
@@ -31,6 +26,9 @@ tags:
     id: home-start-button
 - tapOn:
     id: home-start-button
+- tapOn:
+    id: android:id/button2
+    optional: true
 - extendedWaitUntil:
     visible:
       id: home-mic-permission-modal
