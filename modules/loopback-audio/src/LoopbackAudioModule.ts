@@ -1,6 +1,7 @@
 import { NativeModule, requireNativeModule } from 'expo';
 
 export type LoopbackAudioEvents = {
+  onStateChanged: (event: { state: string }) => void;
   onLevel: (event: { levelDb: number }) => void;
 };
 

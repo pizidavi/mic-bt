@@ -1,83 +1,85 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { loopbackAudio } from '../services/loopbackAudio';
-import { DEFAULT_GAIN_DB, clampGainDb, levelDbToPercent, nextLevelPercent } from '../util/audio';
+import { useLoopbackStore } from '../store/store';
+import { LOOPBACK_STATE } from '../type/enum';
 import { appLog } from '../util/logger';
+import { useAudioControls } from './useAudioControls';
 
-const useAudioControls = (running: boolean) => {
-  // State
-  const [gainValue, setGainValue] = useState(DEFAULT_GAIN_DB);
-  const [muted, setMuted] = useState(false);
-  const [level, setLevel] = useState(0);
-
-  // Callback
-  const setGain = useCallback(
-    (db: number) => {
-      const clamped = clampGainDb(db);
-      if (clamped === gainValue) return;
-      setGainValue(clamped);
-      appLog.debug(`Loopback gain: ${clamped} dB`);
-      loopbackAudio.setGain(clamped).catch(e => appLog.error('Loopback setGain failed', e));
-    },
-    [gainValue],
-  );
-
-  const toggleMute = useCallback(() => {
-    const next = !muted;
-    appLog.info(`Loopback muted: ${next}`);
-    setMuted(next);
-    loopbackAudio.setMuted(next).catch(e => appLog.error('Loopback setMuted failed', e));
-  }, [muted]);
+const useLoopbackStatus = () => {
+  // Global state
+  const state = useLoopbackStore(s => s.state);
+  const reason = useLoopbackStore(s => s.reason);
+  const setStatus = useLoopbackStore(s => s.setStatus);
 
   // Effect
   useEffect(() => {
-    if (!running) return;
-    return loopbackAudio.onLevel(levelDb =>
-      setLevel(prev => nextLevelPercent(prev, levelDbToPercent(levelDb))),
-    );
-  }, [running]);
+    const subscription = loopbackAudio.onStateChanged(setStatus);
+    return () => subscription.remove();
+  }, [setStatus]);
 
-  return { gain: gainValue, muted, level: running ? level : 0, setGain, toggleMute };
+  return { state, reason, setStatus };
 };
 
 export const useLoopbackAudio = () => {
-  // State
-  const [running, setRunning] = useState(false);
-  const [busy, setBusy] = useState(false);
-
   // Hook
-  const controls = useAudioControls(running);
+  const { state, reason, setStatus } = useLoopbackStatus();
+  const controls = useAudioControls(state === LOOPBACK_STATE.RUNNING);
+
+  // State
+  const [busy, setBusy] = useState(false);
 
   // Callback
   const start = useCallback(async () => {
-    if (busy) return;
+    if (busy) return false;
     appLog.info('Loopback start requested');
     setBusy(true);
     const started = await loopbackAudio.start().catch(e => {
       appLog.error('Loopback start failed', e);
       return false;
     });
-    if (started) appLog.info('Loopback started');
-    else appLog.warn('Loopback start refused');
-    setRunning(started);
+    if (started) {
+      appLog.info('Loopback started');
+      setStatus({ state: LOOPBACK_STATE.RUNNING, reason: null });
+    } else {
+      appLog.warn('Loopback start refused');
+    }
     setBusy(false);
-  }, [busy]);
+    return started;
+  }, [busy, setStatus]);
 
   const stop = useCallback(async () => {
-    if (busy) return;
+    if (busy) return false;
     appLog.info('Loopback stop requested');
     setBusy(true);
     const stopped = await loopbackAudio.stop().catch(e => {
       appLog.error('Loopback stop failed', e);
       return false;
     });
-    if (stopped) appLog.info('Loopback stopped');
-    else appLog.warn('Loopback stop refused');
-    setRunning(!stopped);
+    if (stopped) {
+      appLog.info('Loopback stopped');
+      setStatus({ state: LOOPBACK_STATE.IDLE, reason: null });
+    } else {
+      appLog.warn('Loopback stop refused');
+    }
     setBusy(false);
-  }, [busy]);
+    return stopped;
+  }, [busy, setStatus]);
 
-  const toggle = useCallback(() => (running ? stop() : start()), [running, start, stop]);
+  const toggle = useCallback(
+    () => (state === LOOPBACK_STATE.RUNNING ? stop() : start()),
+    [state, start, stop],
+  );
 
-  return { running, busy, start, stop, toggle, ...controls };
+  return {
+    state,
+    reason,
+    running: state === LOOPBACK_STATE.RUNNING,
+    stopped: state === LOOPBACK_STATE.STOPPED,
+    busy,
+    start,
+    stop,
+    toggle,
+    ...controls,
+  };
 };

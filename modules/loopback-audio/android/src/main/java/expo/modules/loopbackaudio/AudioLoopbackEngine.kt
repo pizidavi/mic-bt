@@ -1,12 +1,17 @@
 package expo.modules.loopbackaudio
 
 import android.media.AudioAttributes
+import android.media.AudioFocusRequest
 import android.media.AudioFormat
+import android.media.AudioManager
 import android.media.AudioRecord
 import android.media.AudioTrack
 import android.media.MediaRecorder
 import android.media.audiofx.AcousticEchoCanceler
 import android.media.audiofx.NoiseSuppressor
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.Process
 import android.os.SystemClock
 import java.util.concurrent.ArrayBlockingQueue
@@ -16,7 +21,10 @@ import kotlin.math.abs
 import kotlin.math.log10
 import kotlin.math.pow
 
-class AudioLoopbackEngine {
+class AudioLoopbackEngine(
+  private val audioManager: AudioManager,
+  private val onStateChange: (String) -> Unit
+) {
   companion object {
     private const val SAMPLE_RATE = 16000
     private const val PLAYBACK_SAMPLE_RATE = 16048
@@ -29,6 +37,10 @@ class AudioLoopbackEngine {
     private const val QUEUE_CAPACITY = 4
     private const val PLAYBACK_POLL_TIMEOUT_MS = 40L
     private const val THREAD_JOIN_TIMEOUT_MS = 500L
+    private const val STATE_IDLE = "idle"
+    private const val STATE_RUNNING = "running"
+    private const val STATE_STOPPED_PREFIX = "stopped:"
+    private const val REASON_FOCUS_LOSS = "focus-loss"
     private const val GAIN_MIN_DB = -6.0
     private const val GAIN_MAX_DB = 24.0
     private const val LEVEL_MIN_DB = -60.0
@@ -43,6 +55,18 @@ class AudioLoopbackEngine {
   private var lastLevelEmitMs = 0L
   var onLevel: ((Double) -> Unit)? = null
   private val queue = ArrayBlockingQueue<ShortArray>(QUEUE_CAPACITY)
+  private val focusAttributes = AudioAttributes.Builder()
+    .setUsage(AudioAttributes.USAGE_MEDIA)
+    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+    .build()
+  private val mainHandler = Handler(Looper.getMainLooper())
+  private val focusListener = AudioManager.OnAudioFocusChangeListener { change ->
+    when (change) {
+      AudioManager.AUDIOFOCUS_LOSS -> synchronized(lock) { stopLocked(REASON_FOCUS_LOSS) }
+      AudioManager.AUDIOFOCUS_LOSS_TRANSIENT, AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {}
+    }
+  }
+  private var focusRequest: AudioFocusRequest? = null
   private var audioRecord: AudioRecord? = null
   private var audioTrack: AudioTrack? = null
   private var echoCanceler: AcousticEchoCanceler? = null
@@ -58,11 +82,17 @@ class AudioLoopbackEngine {
       record.release()
       return false
     }
+    if (!requestFocus()) {
+      record.release()
+      track.release()
+      return false
+    }
 
     try {
       track.play()
       record.startRecording()
     } catch (e: Exception) {
+      abandonFocus()
       record.release()
       track.release()
       return false
@@ -75,6 +105,7 @@ class AudioLoopbackEngine {
     audioTrack = track
     captureThread = Thread({ captureLoop(record) }, "LoopbackCapture").apply { start() }
     playbackThread = Thread({ playbackLoop(track) }, "LoopbackPlayback").apply { start() }
+    onStateChange(STATE_RUNNING)
     return true
   }
 
@@ -88,8 +119,12 @@ class AudioLoopbackEngine {
     return muted
   }
 
-  fun stop(): Boolean = synchronized(lock) {
+  fun stop(): Boolean = synchronized(lock) { stopLocked(null) }
+
+  private fun stopLocked(reason: String?): Boolean {
     if (!running.getAndSet(false)) return true
+
+    abandonFocus()
 
     val record = audioRecord
     val track = audioTrack
@@ -120,7 +155,33 @@ class AudioLoopbackEngine {
     audioTrack = null
     captureThread = null
     playbackThread = null
+
+    onStateChange(reason?.let { "$STATE_STOPPED_PREFIX$it" } ?: STATE_IDLE)
     return true
+  }
+
+  private fun requestFocus(): Boolean {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+      val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+        .setAudioAttributes(focusAttributes)
+        .setOnAudioFocusChangeListener(focusListener, mainHandler)
+        .build()
+      if (audioManager.requestAudioFocus(request) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return false
+      focusRequest = request
+      return true
+    }
+    @Suppress("DEPRECATION")
+    val result = audioManager.requestAudioFocus(focusListener, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN)
+    return result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+  }
+
+  private fun abandonFocus() {
+    focusRequest?.let { audioManager.abandonAudioFocusRequest(it) }
+    focusRequest = null
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+      @Suppress("DEPRECATION")
+      audioManager.abandonAudioFocus(focusListener)
+    }
   }
 
   private fun createAudioRecord(): AudioRecord? {
