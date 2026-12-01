@@ -14,7 +14,10 @@
     "reason-speaker-disconnected": "The Bluetooth speaker disconnected",
     "gain": "Gain",
     "mute": "Mute",
-    "unmute": "Unmute"
+    "unmute": "Unmute",
+    "mic-permission-title": "Microphone permission required",
+    "open-settings": "Open settings",
+    "not-now": "Not now"
   },
   "notification": {
     "mic-live": "Mic live",

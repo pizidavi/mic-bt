@@ -1,0 +1,39 @@
+appId: ${APP_ID}
+name: Mic Permission Denied
+tags:
+  - smoke
+---
+- clearState
+- setPermission:
+    microphone: DENY
+    notifications: GRANT
+- launchApp: {}
+- tapOn:
+    id: android:id/button2
+- assertVisible:
+    id: home-screen
+- assertVisible:
+    id: home-start-button
+- assertNotVisible:
+    id: home-mic-permission-modal
+- tapOn:
+    id: home-start-button
+- tapOn:
+    id: android:id/button2
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: home-mic-permission-modal
+    timeout: 10000
+- tapOn:
+    id: home-mic-permission-not-now-button
+- assertVisible:
+    id: home-start-button
+- tapOn:
+    id: home-start-button
+- extendedWaitUntil:
+    visible:
+      id: home-mic-permission-modal
+    timeout: 10000
+- tapOn:
+    id: home-open-settings-button

@@ -6,10 +6,12 @@ import LocaleText from '@/component/common/LocaleText';
 import Slider from '@/component/common/Slider';
 import VuMeter from '@/component/common/VuMeter';
 import BtIndicator from '@/component/home/BtIndicator';
+import MicPermissionModal from '@/component/home/MicPermissionModal';
 import StopReasonBanner from '@/component/home/StopReasonBanner';
 import BaseScreen from '@/component/navigation/BaseScreen';
 import { useAudioOutput } from '@/hook/useAudioOutput';
 import { useLoopbackAudio } from '@/hook/useLoopbackAudio';
+import { usePermissions } from '@/hook/usePermissions';
 import type { Dictionary } from '@/locale';
 import { LOOPBACK_STATE } from '@/type/enum';
 import { GAIN_MAX_DB, GAIN_MIN_DB, GAIN_STEP_DB } from '@/util/audio';
@@ -24,6 +26,7 @@ const STATUS_TEXT: Record<LOOPBACK_STATE, Dictionary> = {
 function App() {
   // Hook
   const { btActive, speakerName } = useAudioOutput();
+  const { modalVisible, ensurePermitted, dismissModal, openMicSettings } = usePermissions();
   const {
     state,
     running,
@@ -37,7 +40,7 @@ function App() {
     muted,
     toggleMute,
     level,
-  } = useLoopbackAudio();
+  } = useLoopbackAudio(ensurePermitted);
 
   // Memo
   const statusText = STATUS_TEXT[state];
@@ -74,6 +77,11 @@ function App() {
         theme='outline'
         onPress={toggleMute}
         disabled={!running}
+      />
+      <MicPermissionModal
+        visible={modalVisible}
+        onOpenSettings={openMicSettings}
+        onDismiss={dismissModal}
       />
     </BaseScreen>
   );

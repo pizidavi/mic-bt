@@ -5,7 +5,6 @@ const notifeeMock = vi.hoisted(() => ({
   onBackgroundEvent: vi.fn(),
   onForegroundEvent: vi.fn(),
   stopForegroundService: vi.fn<() => Promise<void>>(),
-  requestPermission: vi.fn(),
   createChannel: vi.fn(),
   displayNotification: vi.fn(),
 }));
@@ -59,7 +58,6 @@ const notificationConfig = () => notifeeMock.displayNotification.mock.calls[0][0
 describe('foregroundService', () => {
   beforeEach(() => {
     Object.values(notifeeMock).forEach(mock => mock.mockReset());
-    notifeeMock.requestPermission.mockImplementation(() => Promise.resolve());
     loopbackMock.start.mockReset().mockResolvedValue(true);
     loopbackMock.stop.mockReset().mockResolvedValue(true);
     loopbackMock.getAudioOutputInfo
@@ -112,10 +110,9 @@ describe('foregroundService', () => {
   });
 
   describe('start', () => {
-    it('requests the notification permission and displays the ongoing foreground notification', async () => {
+    it('displays the ongoing foreground notification without requesting any permission', async () => {
       await foregroundService.start();
 
-      expect(notifeeMock.requestPermission).toHaveBeenCalledTimes(1);
       expect(notifeeMock.createChannel).toHaveBeenCalledWith({
         id: 'mic-live',
         name: 'notification:channel',
@@ -136,13 +133,6 @@ describe('foregroundService', () => {
           }),
         }),
       );
-    });
-
-    it('still displays the notification when the permission request fails', async () => {
-      notifeeMock.requestPermission.mockRejectedValue(new Error('denied'));
-
-      await expect(foregroundService.start()).resolves.toBeUndefined();
-      expect(notifeeMock.displayNotification).toHaveBeenCalledTimes(1);
     });
 
     it('falls back to a speaker-less body without a bluetooth speaker', async () => {

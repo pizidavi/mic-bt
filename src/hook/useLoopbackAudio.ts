@@ -2,8 +2,9 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { foregroundService } from '../services/foregroundService';
 import { loopbackAudio } from '../services/loopbackAudio';
+import { type PermissionsStatus } from '../services/permissions';
 import { useLoopbackStore } from '../store/store';
-import { LOOPBACK_STATE } from '../type/enum';
+import { LOOPBACK_STATE, PERMISSION_STATE } from '../type/enum';
 import { appLog } from '../util/logger';
 import { useAudioControls } from './useAudioControls';
 
@@ -27,7 +28,15 @@ const useLoopbackStatus = () => {
   return { state, reason, setStatus };
 };
 
-export const useLoopbackAudio = () => {
+const isMicPermitted = async (ensurePermitted: () => Promise<PermissionsStatus>) => {
+  const permitted = await ensurePermitted().catch(e => {
+    appLog.error('Permission request failed', e);
+    return null;
+  });
+  return permitted?.mic === PERMISSION_STATE.GRANTED;
+};
+
+export const useLoopbackAudio = (ensurePermitted: () => Promise<PermissionsStatus>) => {
   // Hook
   const { state, reason, setStatus } = useLoopbackStatus();
   const controls = useAudioControls(state === LOOPBACK_STATE.RUNNING);
@@ -40,10 +49,12 @@ export const useLoopbackAudio = () => {
     if (busy) return false;
     appLog.info('Loopback start requested');
     setBusy(true);
-    const started = await loopbackAudio.start().catch(e => {
-      appLog.error('Loopback start failed', e);
-      return false;
-    });
+    const started = (await isMicPermitted(ensurePermitted))
+      ? await loopbackAudio.start().catch(e => {
+          appLog.error('Loopback start failed', e);
+          return false;
+        })
+      : false;
     if (started) {
       await foregroundService
         .start()
@@ -53,7 +64,7 @@ export const useLoopbackAudio = () => {
     } else appLog.warn('Loopback start refused');
     setBusy(false);
     return started;
-  }, [busy, setStatus]);
+  }, [busy, ensurePermitted, setStatus]);
 
   const stop = useCallback(async () => {
     if (busy) return false;

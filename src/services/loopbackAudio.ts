@@ -1,5 +1,5 @@
 import { Platform } from 'react-native';
-import { PERMISSIONS, RESULTS, request } from 'react-native-permissions';
+import { PERMISSIONS, RESULTS, check } from 'react-native-permissions';
 
 import LoopbackAudioModule, {
   type AudioOutputInfo,
@@ -27,14 +27,14 @@ const parseState = (raw: string): LoopbackStatus => {
   return { state: LOOPBACK_STATE.IDLE, reason: null };
 };
 
-const requestMicPermission = async () => {
+const checkMicPermission = async () => {
   if (Platform.OS !== 'android') return false;
-  return (await request(PERMISSIONS.ANDROID.RECORD_AUDIO)) === RESULTS.GRANTED;
+  return (await check(PERMISSIONS.ANDROID.RECORD_AUDIO)) === RESULTS.GRANTED;
 };
 
 export const loopbackAudio = {
   async start() {
-    if (!(await requestMicPermission())) return false;
+    if (!(await checkMicPermission())) return false;
     return LoopbackAudioModule.start();
   },
   stop() {
