@@ -5,8 +5,10 @@ import Button from '@/component/common/Button';
 import LocaleText from '@/component/common/LocaleText';
 import Slider from '@/component/common/Slider';
 import VuMeter from '@/component/common/VuMeter';
+import BtIndicator from '@/component/home/BtIndicator';
 import StopReasonBanner from '@/component/home/StopReasonBanner';
 import BaseScreen from '@/component/navigation/BaseScreen';
+import { useAudioOutput } from '@/hook/useAudioOutput';
 import { useLoopbackAudio } from '@/hook/useLoopbackAudio';
 import type { Dictionary } from '@/locale';
 import { LOOPBACK_STATE } from '@/type/enum';
@@ -21,6 +23,7 @@ const STATUS_TEXT: Record<LOOPBACK_STATE, Dictionary> = {
 
 function App() {
   // Hook
+  const { btActive, speakerName } = useAudioOutput();
   const {
     state,
     running,
@@ -43,6 +46,7 @@ function App() {
   // Render
   return (
     <BaseScreen as='scroll' className='gap-base' testId={testId('home-screen')}>
+      <BtIndicator btActive={btActive} speakerName={speakerName} />
       <LocaleText testId={testId('home-status')} text={statusText} />
       <Button
         testId={running ? testId('home-stop-button') : testId('home-start-button')}

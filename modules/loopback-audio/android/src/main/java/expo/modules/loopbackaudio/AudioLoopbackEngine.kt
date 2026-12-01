@@ -41,6 +41,7 @@ class AudioLoopbackEngine(
     private const val STATE_RUNNING = "running"
     private const val STATE_STOPPED_PREFIX = "stopped:"
     private const val REASON_FOCUS_LOSS = "focus-loss"
+    const val REASON_SPEAKER_DISCONNECTED = "speaker-disconnected"
     private const val GAIN_MIN_DB = -6.0
     private const val GAIN_MAX_DB = 24.0
     private const val LEVEL_MIN_DB = -60.0
@@ -120,6 +121,11 @@ class AudioLoopbackEngine(
   }
 
   fun stop(): Boolean = synchronized(lock) { stopLocked(null) }
+
+  val isRunning: Boolean
+    get() = running.get()
+
+  fun stopForReason(reason: String): Boolean = synchronized(lock) { stopLocked(reason) }
 
   private fun stopLocked(reason: String?): Boolean {
     if (!running.getAndSet(false)) return true

@@ -8,8 +8,10 @@
     "status-idle": "Inattivo",
     "status-running": "In riproduzione",
     "status-stopped": "Fermato",
+    "bt-inactive": "Nessun altoparlante Bluetooth",
     "restart": "Riavvia",
     "reason-focus-loss": "L'audio è stato interrotto da un'altra app, come una telefonata",
+    "reason-speaker-disconnected": "L'altoparlante Bluetooth si è disconnesso",
     "gain": "Guadagno",
     "mute": "Muto",
     "unmute": "Riattiva"

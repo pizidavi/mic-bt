@@ -8,8 +8,10 @@
     "status-idle": "Idle",
     "status-running": "Running",
     "status-stopped": "Stopped",
+    "bt-inactive": "No Bluetooth speaker",
     "restart": "Restart",
     "reason-focus-loss": "Audio was interrupted by another app, like a phone call",
+    "reason-speaker-disconnected": "The Bluetooth speaker disconnected",
     "gain": "Gain",
     "mute": "Mute",
     "unmute": "Unmute"

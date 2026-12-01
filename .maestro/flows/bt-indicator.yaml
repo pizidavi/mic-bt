@@ -1,0 +1,13 @@
+appId: ${APP_ID}
+name: BT Indicator
+tags:
+  - smoke
+---
+- launchApp:
+    clearState: true
+- assertVisible:
+    id: home-screen
+- assertVisible:
+    id: home-bt-indicator
+- assertVisible:
+    id: home-bt-status

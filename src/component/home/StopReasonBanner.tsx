@@ -9,6 +9,7 @@ import LocaleText from '../common/LocaleText';
 
 const REASON_TEXT: Record<LOOPBACK_STOP_REASON, Dictionary> = {
   [LOOPBACK_STOP_REASON.FOCUS_LOSS]: 'home:reason-focus-loss',
+  [LOOPBACK_STOP_REASON.SPEAKER_DISCONNECTED]: 'home:reason-speaker-disconnected',
 };
 
 type StopReasonBannerProps = {
