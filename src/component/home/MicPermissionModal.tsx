@@ -30,7 +30,7 @@ function MicPermissionModal(props: MicPermissionModalProps) {
     >
       <View
         testID={testId('home-mic-permission-modal')}
-        className='p-base flex-1 items-center justify-center bg-black/50'
+        className='bg-background/60 p-base flex-1 items-center justify-center'
       >
         <MicPermissionModalCard onOpenSettings={onOpenSettings} onDismiss={onDismiss} />
       </View>
