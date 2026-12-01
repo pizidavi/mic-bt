@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
+import { foregroundService } from '../services/foregroundService';
 import { loopbackAudio } from '../services/loopbackAudio';
 import { useLoopbackStore } from '../store/store';
 import { LOOPBACK_STATE } from '../type/enum';
@@ -14,7 +15,12 @@ const useLoopbackStatus = () => {
 
   // Effect
   useEffect(() => {
-    const subscription = loopbackAudio.onStateChanged(setStatus);
+    const subscription = loopbackAudio.onStateChanged(status => {
+      setStatus(status);
+      if (status.state === LOOPBACK_STATE.STOPPED) {
+        foregroundService.stop().catch(e => appLog.error('Foreground service stop failed', e));
+      }
+    });
     return () => subscription.remove();
   }, [setStatus]);
 
@@ -39,11 +45,12 @@ export const useLoopbackAudio = () => {
       return false;
     });
     if (started) {
+      await foregroundService
+        .start()
+        .catch(e => appLog.error('Foreground service start failed', e));
       appLog.info('Loopback started');
       setStatus({ state: LOOPBACK_STATE.RUNNING, reason: null });
-    } else {
-      appLog.warn('Loopback start refused');
-    }
+    } else appLog.warn('Loopback start refused');
     setBusy(false);
     return started;
   }, [busy, setStatus]);
@@ -57,11 +64,10 @@ export const useLoopbackAudio = () => {
       return false;
     });
     if (stopped) {
+      await foregroundService.stop().catch(e => appLog.error('Foreground service stop failed', e));
       appLog.info('Loopback stopped');
       setStatus({ state: LOOPBACK_STATE.IDLE, reason: null });
-    } else {
-      appLog.warn('Loopback stop refused');
-    }
+    } else appLog.warn('Loopback stop refused');
     setBusy(false);
     return stopped;
   }, [busy, setStatus]);

@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+// oxlint-disable max-lines
+
 const harness = vi.hoisted(() => {
   const slots = new Map<number, unknown>();
   const effects = new Map<number, () => void>();
@@ -64,6 +66,11 @@ const serviceMock = vi.hoisted(() => {
   };
 });
 
+const foregroundServiceMock = vi.hoisted(() => ({
+  start: vi.fn<() => Promise<void>>(),
+  stop: vi.fn<() => Promise<void>>(),
+}));
+
 const storeMock = vi.hoisted(() => {
   type StoreStatus = { state: string; reason: string | null };
   const state: StoreStatus & { setStatus: (status: StoreStatus) => void } = {
@@ -85,6 +92,7 @@ const loggerMock = vi.hoisted(() => ({
 }));
 
 vi.mock('../services/loopbackAudio', () => ({ loopbackAudio: serviceMock }));
+vi.mock('../services/foregroundService', () => ({ foregroundService: foregroundServiceMock }));
 vi.mock('../store/store', () => ({ useLoopbackStore: storeMock.useLoopbackStore }));
 vi.mock('../util/logger', () => ({ appLog: loggerMock }));
 
@@ -102,6 +110,8 @@ const resetMocks = () => {
   serviceMock.reset();
   serviceMock.start.mockReset().mockResolvedValue(true);
   serviceMock.stop.mockReset().mockResolvedValue(true);
+  foregroundServiceMock.start.mockReset().mockImplementation(() => Promise.resolve());
+  foregroundServiceMock.stop.mockReset().mockImplementation(() => Promise.resolve());
   Object.values(loggerMock).forEach(mock => mock.mockReset());
   storeMock.set({ state: LOOPBACK_STATE.IDLE, reason: null });
 };
@@ -117,6 +127,16 @@ describe('useLoopbackAudio', () => {
 
       serviceMock.emit({ state: LOOPBACK_STATE.RUNNING, reason: null });
       expect(storeMock.state.state).toBe(LOOPBACK_STATE.RUNNING);
+    });
+
+    it('stops the foreground service when the loopback auto-stops', () => {
+      useLoopbackAudioState();
+
+      serviceMock.emit({ state: LOOPBACK_STATE.IDLE, reason: null });
+      expect(foregroundServiceMock.stop).not.toHaveBeenCalled();
+
+      serviceMock.emit({ state: LOOPBACK_STATE.STOPPED, reason: LOOPBACK_STOP_REASON.FOCUS_LOSS });
+      expect(foregroundServiceMock.stop).toHaveBeenCalledTimes(1);
     });
 
     it.each([[LOOPBACK_STOP_REASON.FOCUS_LOSS], [LOOPBACK_STOP_REASON.SPEAKER_DISCONNECTED]])(
@@ -164,11 +184,12 @@ describe('useLoopbackAudio', () => {
   });
 
   describe('start and stop', () => {
-    it('starts the loopback and turns the state running', async () => {
+    it('starts the loopback, the foreground service and turns the state running', async () => {
       await useLoopbackAudioState().start();
 
       const started = useLoopbackAudioState();
       expect(serviceMock.start).toHaveBeenCalledTimes(1);
+      expect(foregroundServiceMock.start).toHaveBeenCalledTimes(1);
       expect(started.running).toBe(true);
       expect(started.busy).toBe(false);
     });
@@ -183,6 +204,7 @@ describe('useLoopbackAudio', () => {
       expect(result.stopped).toBe(true);
       expect(result.reason).toBe(LOOPBACK_STOP_REASON.FOCUS_LOSS);
       expect(result.busy).toBe(false);
+      expect(foregroundServiceMock.start).not.toHaveBeenCalled();
     });
 
     it('ignores start while busy', async () => {
@@ -227,12 +249,13 @@ describe('useLoopbackAudio', () => {
       expect(useLoopbackAudioState().running).toBe(false);
     });
 
-    it('stops the loopback after a start', async () => {
+    it('stops the loopback and the foreground service after a start', async () => {
       await useLoopbackAudioState().start();
       await useLoopbackAudioState().stop();
 
       const result = useLoopbackAudioState();
       expect(serviceMock.stop).toHaveBeenCalledTimes(1);
+      expect(foregroundServiceMock.stop).toHaveBeenCalledTimes(1);
       expect(result.running).toBe(false);
       expect(storeMock.state.state).toBe(LOOPBACK_STATE.IDLE);
       expect(storeMock.state.reason).toBeNull();
@@ -279,6 +302,7 @@ describe('useLoopbackAudio', () => {
 
       const result = useLoopbackAudioState();
       expect(result.running).toBe(true);
+      expect(foregroundServiceMock.stop).not.toHaveBeenCalled();
       expect(loggerMock.error).toHaveBeenCalledTimes(1);
     });
 
@@ -289,6 +313,18 @@ describe('useLoopbackAudio', () => {
 
       const result = useLoopbackAudioState();
       expect(result.running).toBe(false);
+      expect(result.busy).toBe(false);
+      expect(foregroundServiceMock.start).not.toHaveBeenCalled();
+      expect(loggerMock.error).toHaveBeenCalledTimes(1);
+    });
+
+    it('logs and keeps streaming when the foreground service start fails', async () => {
+      foregroundServiceMock.start.mockRejectedValue(new Error('boom'));
+
+      await useLoopbackAudioState().start();
+
+      const result = useLoopbackAudioState();
+      expect(result.running).toBe(true);
       expect(result.busy).toBe(false);
       expect(loggerMock.error).toHaveBeenCalledTimes(1);
     });
