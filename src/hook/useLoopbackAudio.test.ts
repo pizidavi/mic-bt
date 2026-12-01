@@ -1,7 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-// oxlint-disable max-lines
-
 const harness = vi.hoisted(() => {
   const slots = new Map<number, unknown>();
   const effects = new Map<number, () => void>();

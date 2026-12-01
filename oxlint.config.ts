@@ -12,6 +12,7 @@ export default defineConfig({
   },
   rules: {
     curly: 'off',
+    'max-lines': 'off',
     'max-lines-per-function': 'off',
     'func-style': 'off',
     'id-length': 'off',
