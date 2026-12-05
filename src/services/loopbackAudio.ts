@@ -15,12 +15,16 @@ export type LoopbackStatus = {
 };
 
 const STOPPED_PREFIX = `${LOOPBACK_STATE.STOPPED}:`;
+const REASONS: string[] = Object.values(LOOPBACK_STOP_REASON);
+
+const parseStopReason = (raw: string): LOOPBACK_STOP_REASON =>
+  REASONS.includes(raw) ? (raw as LOOPBACK_STOP_REASON) : LOOPBACK_STOP_REASON.ERROR;
 
 const parseState = (raw: string): LoopbackStatus => {
   if (raw.startsWith(STOPPED_PREFIX)) {
     return {
       state: LOOPBACK_STATE.STOPPED,
-      reason: raw.slice(STOPPED_PREFIX.length) as LOOPBACK_STOP_REASON,
+      reason: parseStopReason(raw.slice(STOPPED_PREFIX.length)),
     };
   }
   if (raw === LOOPBACK_STATE.RUNNING) return { state: LOOPBACK_STATE.RUNNING, reason: null };

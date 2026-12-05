@@ -26,8 +26,8 @@ class AudioLoopbackEngine(
   private val onStateChange: (String) -> Unit
 ) {
   companion object {
+    // shortcut: capture and playback share one rate, the echo canceler is the only howling guard; revisit if feedback gets reported
     private const val SAMPLE_RATE = 16000
-    private const val PLAYBACK_SAMPLE_RATE = 16048
     private const val ENCODING = AudioFormat.ENCODING_PCM_16BIT
     private const val CHANNEL_IN = AudioFormat.CHANNEL_IN_MONO
     private const val CHANNEL_OUT = AudioFormat.CHANNEL_OUT_MONO
@@ -42,6 +42,7 @@ class AudioLoopbackEngine(
     private const val STATE_STOPPED_PREFIX = "stopped:"
     private const val REASON_FOCUS_LOSS = "focus-loss"
     const val REASON_SPEAKER_DISCONNECTED = "speaker-disconnected"
+    private const val REASON_ERROR = "error"
     private const val GAIN_MIN_DB = -6.0
     private const val GAIN_MAX_DB = 24.0
     private const val LEVEL_MIN_DB = -60.0
@@ -126,6 +127,11 @@ class AudioLoopbackEngine(
     get() = running.get()
 
   fun stopForReason(reason: String): Boolean = synchronized(lock) { stopLocked(reason) }
+
+  // the failed worker cannot run the stop itself: stopLocked joins the workers
+  private fun stopForError() {
+    mainHandler.post { stopForReason(REASON_ERROR) }
+  }
 
   private fun stopLocked(reason: String?): Boolean {
     if (!running.getAndSet(false)) return true
@@ -212,7 +218,7 @@ class AudioLoopbackEngine(
   }
 
   private fun createAudioTrack(): AudioTrack? {
-    val minBufferBytes = AudioTrack.getMinBufferSize(PLAYBACK_SAMPLE_RATE, CHANNEL_OUT, ENCODING)
+    val minBufferBytes = AudioTrack.getMinBufferSize(SAMPLE_RATE, CHANNEL_OUT, ENCODING)
     if (minBufferBytes <= 0) return null
     val bufferBytes = maxOf(minBufferBytes, CHUNK_SAMPLES * DOUBLE_BUFFER_COUNT * 2)
     return try {
@@ -225,7 +231,7 @@ class AudioLoopbackEngine(
         )
         .setAudioFormat(
           AudioFormat.Builder()
-            .setSampleRate(PLAYBACK_SAMPLE_RATE)
+            .setSampleRate(SAMPLE_RATE)
             .setEncoding(ENCODING)
             .setChannelMask(CHANNEL_OUT)
             .build()
@@ -254,14 +260,13 @@ class AudioLoopbackEngine(
 
   private fun captureLoop(record: AudioRecord) {
     Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
-    val buffers = Array(DOUBLE_BUFFER_COUNT) { ShortArray(CHUNK_SAMPLES) }
-    var index = 0
     while (running.get()) {
-      val buffer = buffers[index % DOUBLE_BUFFER_COUNT]
-      index++
-      val read = record.read(buffer, 0, CHUNK_SAMPLES)
-      if (read <= 0) break
-      val chunk = buffer.copyOf(read)
+      val chunk = ShortArray(CHUNK_SAMPLES)
+      val read = record.read(chunk, 0, CHUNK_SAMPLES)
+      if (read <= 0) {
+        stopForError()
+        break
+      }
       if (!queue.offer(chunk)) {
         queue.poll()
         queue.offer(chunk)
@@ -275,7 +280,10 @@ class AudioLoopbackEngine(
       val chunk = queue.poll(PLAYBACK_POLL_TIMEOUT_MS, TimeUnit.MILLISECONDS) ?: continue
       maybeEmitLevel(chunk)
       applyGain(chunk)
-      if (track.write(chunk, 0, chunk.size) <= 0) break
+      if (track.write(chunk, 0, chunk.size) <= 0) {
+        stopForError()
+        break
+      }
     }
   }
 

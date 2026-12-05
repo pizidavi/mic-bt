@@ -1,7 +1,4 @@
 {
-  "general": {
-    "yes": "Yes"
-  },
   "home": {
     "start": "Start",
     "stop": "Stop",
@@ -12,6 +9,7 @@
     "restart": "Restart",
     "reason-focus-loss": "Audio was interrupted by another app, like a phone call",
     "reason-speaker-disconnected": "The Bluetooth speaker disconnected",
+    "reason-error": "The audio stream stopped unexpectedly",
     "gain": "Gain",
     "mute": "Mute",
     "unmute": "Unmute",

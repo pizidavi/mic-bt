@@ -1,13 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('./local', () => ({
-  localStorage: {
-    getItem: vi.fn().mockReturnValue(null),
-    setItem: vi.fn(),
-    removeItem: vi.fn(),
-  },
-}));
-
 import { LOOPBACK_STATE, LOOPBACK_STOP_REASON } from '../type/enum';
 import { useLoopbackStore } from './store';
 

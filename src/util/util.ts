@@ -14,12 +14,3 @@ const twMerge = extendTailwindMerge({
  * @return Merged classnames
  */
 export const clx = (...classNames: ClassNameValue[]) => twMerge(...classNames);
-
-/**
- * Sleep
- * @param ms Time to sleep in milliseconds
- */
-export const sleep = (ms = 1000) =>
-  new Promise<void>(resolve => {
-    setTimeout(resolve, ms);
-  });

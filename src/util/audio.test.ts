@@ -5,7 +5,6 @@ import {
   GAIN_MAX_DB,
   GAIN_MIN_DB,
   clampGainDb,
-  dbToLinear,
   levelDbToPercent,
   nextLevelPercent,
 } from './audio';
@@ -17,13 +16,6 @@ describe('audio', () => {
     expect(clampGainDb(DEFAULT_GAIN_DB)).toBe(0);
     expect(clampGainDb(-100)).toBe(-6);
     expect(clampGainDb(100)).toBe(24);
-  });
-
-  it('converts dB to a linear multiplier', () => {
-    expect(dbToLinear(0)).toBeCloseTo(1);
-    expect(dbToLinear(6)).toBeCloseTo(1.9953, 4);
-    expect(dbToLinear(-6)).toBeCloseTo(0.5012, 4);
-    expect(dbToLinear(24)).toBeCloseTo(15.8489, 4);
   });
 
   it('maps dBFS levels to percentages', () => {

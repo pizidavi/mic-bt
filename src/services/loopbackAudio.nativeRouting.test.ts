@@ -51,14 +51,19 @@ describe('loopbackAudio native routing', () => {
     expect(nsLine).toContain('setEnabled(true)');
   });
 
-  it('shifts the playback rate slightly to break the acoustic feedback loop', () => {
-    expect(engineSource).toContain('PLAYBACK_SAMPLE_RATE = 16048');
-    expect(engineSource).toContain('setSampleRate(PLAYBACK_SAMPLE_RATE)');
-    expect(engineSource).toContain('getMinBufferSize(PLAYBACK_SAMPLE_RATE');
+  it('plays back at the capture rate so the stream never runs dry', () => {
+    expect(engineSource).not.toContain('PLAYBACK_SAMPLE_RATE');
+    expect(engineSource).toContain('setSampleRate(SAMPLE_RATE)');
   });
 
   it('keeps the playback queue shallow to bound end-to-end latency', () => {
     expect(engineSource).toContain('QUEUE_CAPACITY = 4');
+  });
+
+  it('stops with the error reason when a capture or playback call fails', () => {
+    expect(engineSource).toContain('REASON_ERROR = "error"');
+    expect(engineSource).toContain('stopForError()');
+    expect(engineSource).toContain('stopForReason(REASON_ERROR)');
   });
 });
 
@@ -82,5 +87,17 @@ describe('loopbackAudio native output monitoring', () => {
     expect(moduleSource).toContain('engine.isRunning');
     expect(engineSource).toContain('REASON_SPEAKER_DISCONNECTED = "speaker-disconnected"');
     expect(engineSource).toContain('fun stopForReason(reason: String)');
+  });
+
+  it('auto-stops only when a device is removed, not when one is added', () => {
+    const addedSection =
+      moduleSource
+        .split('override fun onAudioDevicesAdded')
+        .at(1)
+        ?.split('override fun onAudioDevicesRemoved')
+        .at(0) ?? '';
+
+    expect(addedSection).not.toContain('stopForReason');
+    expect(addedSection).not.toContain('onOutputChange');
   });
 });
