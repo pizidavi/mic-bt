@@ -26,8 +26,8 @@ class AudioLoopbackEngine(
   private val onStateChange: (String) -> Unit
 ) {
   companion object {
+    // shortcut: capture and playback share one rate, the echo canceler is the only howling guard; revisit if feedback gets reported
     private const val SAMPLE_RATE = 16000
-    private const val PLAYBACK_SAMPLE_RATE = 16048
     private const val ENCODING = AudioFormat.ENCODING_PCM_16BIT
     private const val CHANNEL_IN = AudioFormat.CHANNEL_IN_MONO
     private const val CHANNEL_OUT = AudioFormat.CHANNEL_OUT_MONO
@@ -212,7 +212,7 @@ class AudioLoopbackEngine(
   }
 
   private fun createAudioTrack(): AudioTrack? {
-    val minBufferBytes = AudioTrack.getMinBufferSize(PLAYBACK_SAMPLE_RATE, CHANNEL_OUT, ENCODING)
+    val minBufferBytes = AudioTrack.getMinBufferSize(SAMPLE_RATE, CHANNEL_OUT, ENCODING)
     if (minBufferBytes <= 0) return null
     val bufferBytes = maxOf(minBufferBytes, CHUNK_SAMPLES * DOUBLE_BUFFER_COUNT * 2)
     return try {
@@ -225,7 +225,7 @@ class AudioLoopbackEngine(
         )
         .setAudioFormat(
           AudioFormat.Builder()
-            .setSampleRate(PLAYBACK_SAMPLE_RATE)
+            .setSampleRate(SAMPLE_RATE)
             .setEncoding(ENCODING)
             .setChannelMask(CHANNEL_OUT)
             .build()

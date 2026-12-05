@@ -51,10 +51,9 @@ describe('loopbackAudio native routing', () => {
     expect(nsLine).toContain('setEnabled(true)');
   });
 
-  it('shifts the playback rate slightly to break the acoustic feedback loop', () => {
-    expect(engineSource).toContain('PLAYBACK_SAMPLE_RATE = 16048');
-    expect(engineSource).toContain('setSampleRate(PLAYBACK_SAMPLE_RATE)');
-    expect(engineSource).toContain('getMinBufferSize(PLAYBACK_SAMPLE_RATE');
+  it('plays back at the capture rate so the stream never runs dry', () => {
+    expect(engineSource).not.toContain('PLAYBACK_SAMPLE_RATE');
+    expect(engineSource).toContain('setSampleRate(SAMPLE_RATE)');
   });
 
   it('keeps the playback queue shallow to bound end-to-end latency', () => {
