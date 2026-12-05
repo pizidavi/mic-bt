@@ -73,7 +73,7 @@ class LoopbackAudioModule : Module() {
     val context = reactContext ?: return
     val callback = object : AudioDeviceCallback() {
       override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>) {
-        onOutputChange(engine)
+        sendEvent("onAudioOutputChanged", audioOutputInfo())
       }
 
       override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>) {
@@ -106,6 +106,7 @@ class LoopbackAudioModule : Module() {
     noisyReceiver = null
   }
 
+  // a removed device can lose the bluetooth speaker, an added one only reroutes the stream
   private fun onOutputChange(engine: AudioLoopbackEngine) {
     val info = audioOutputInfo()
     sendEvent("onAudioOutputChanged", info)

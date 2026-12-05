@@ -88,4 +88,16 @@ describe('loopbackAudio native output monitoring', () => {
     expect(engineSource).toContain('REASON_SPEAKER_DISCONNECTED = "speaker-disconnected"');
     expect(engineSource).toContain('fun stopForReason(reason: String)');
   });
+
+  it('auto-stops only when a device is removed, not when one is added', () => {
+    const addedSection =
+      moduleSource
+        .split('override fun onAudioDevicesAdded')
+        .at(1)
+        ?.split('override fun onAudioDevicesRemoved')
+        .at(0) ?? '';
+
+    expect(addedSection).not.toContain('stopForReason');
+    expect(addedSection).not.toContain('onOutputChange');
+  });
 });
