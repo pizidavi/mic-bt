@@ -60,6 +60,8 @@ const PRODUCTION_ARCHITECTURES = 'arm64-v8a';
 const GRADLE_PROPERTIES: Record<string, string> = {
   'android.enableShrinkResourcesInReleaseBuilds': 'true',
   'expo.useLegacyPackaging': 'true',
+  'expo.gif.enabled': 'false',
+  'expo.webp.enabled': 'false',
 };
 
 function withApkSizeReduction(config: ExpoConfig, restrictArchitectures: boolean): ExpoConfig {
