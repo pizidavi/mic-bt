@@ -57,14 +57,20 @@ function getPlugins(plugins: (string | [] | [string] | [string, any])[] | undefi
 }
 
 const PRODUCTION_ARCHITECTURES = 'arm64-v8a';
+const GRADLE_PROPERTIES: Record<string, string> = {
+  'android.enableShrinkResourcesInReleaseBuilds': 'true',
+};
 
 function withApkSizeReduction(config: ExpoConfig, restrictArchitectures: boolean): ExpoConfig {
   const withProperties = withGradleProperties(config, props => {
-    if (restrictArchitectures) {
+    const properties = restrictArchitectures
+      ? { reactNativeArchitectures: PRODUCTION_ARCHITECTURES, ...GRADLE_PROPERTIES }
+      : GRADLE_PROPERTIES;
+    for (const [name, value] of Object.entries(properties)) {
       props.modResults = AndroidConfig.BuildProperties.updateAndroidBuildProperty(
         props.modResults,
-        'reactNativeArchitectures',
-        PRODUCTION_ARCHITECTURES,
+        name,
+        value,
       );
     }
     return props;
