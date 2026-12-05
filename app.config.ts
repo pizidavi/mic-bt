@@ -1,8 +1,9 @@
 // oxlint-disable no-use-before-define
 import type { ConfigContext, ExpoConfig } from 'expo/config';
-import { AndroidConfig, withGradleProperties } from 'expo/config-plugins';
+import { AndroidConfig, withAppBuildGradle, withGradleProperties } from 'expo/config-plugins';
 
 import { version } from './package.json';
+import { applyLocaleFilters } from './src/util/apk-size.ts';
 
 const env: 'production' | 'preview' | 'development' =
   (process.env.EXPO_PUBLIC_ENVIRONMENT as any) ?? 'development';
@@ -58,7 +59,7 @@ function getPlugins(plugins: (string | [] | [string] | [string, any])[] | undefi
 const PRODUCTION_ARCHITECTURES = 'arm64-v8a';
 
 function withApkSizeReduction(config: ExpoConfig, restrictArchitectures: boolean): ExpoConfig {
-  return withGradleProperties(config, props => {
+  const withProperties = withGradleProperties(config, props => {
     if (restrictArchitectures) {
       props.modResults = AndroidConfig.BuildProperties.updateAndroidBuildProperty(
         props.modResults,
@@ -66,6 +67,10 @@ function withApkSizeReduction(config: ExpoConfig, restrictArchitectures: boolean
         PRODUCTION_ARCHITECTURES,
       );
     }
+    return props;
+  });
+  return withAppBuildGradle(withProperties, props => {
+    props.modResults.contents = applyLocaleFilters(props.modResults.contents);
     return props;
   });
 }
