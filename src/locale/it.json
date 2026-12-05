@@ -12,6 +12,7 @@
     "restart": "Riavvia",
     "reason-focus-loss": "L'audio è stato interrotto da un'altra app, come una telefonata",
     "reason-speaker-disconnected": "L'altoparlante Bluetooth si è disconnesso",
+    "reason-error": "Lo streaming audio si è interrotto in modo inatteso",
     "gain": "Guadagno",
     "mute": "Muto",
     "unmute": "Riattiva",

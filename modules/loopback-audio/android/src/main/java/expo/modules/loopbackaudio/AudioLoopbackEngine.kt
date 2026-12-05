@@ -42,6 +42,7 @@ class AudioLoopbackEngine(
     private const val STATE_STOPPED_PREFIX = "stopped:"
     private const val REASON_FOCUS_LOSS = "focus-loss"
     const val REASON_SPEAKER_DISCONNECTED = "speaker-disconnected"
+    private const val REASON_ERROR = "error"
     private const val GAIN_MIN_DB = -6.0
     private const val GAIN_MAX_DB = 24.0
     private const val LEVEL_MIN_DB = -60.0
@@ -126,6 +127,11 @@ class AudioLoopbackEngine(
     get() = running.get()
 
   fun stopForReason(reason: String): Boolean = synchronized(lock) { stopLocked(reason) }
+
+  // the failed worker cannot run the stop itself: stopLocked joins the workers
+  private fun stopForError() {
+    mainHandler.post { stopForReason(REASON_ERROR) }
+  }
 
   private fun stopLocked(reason: String?): Boolean {
     if (!running.getAndSet(false)) return true
@@ -260,7 +266,10 @@ class AudioLoopbackEngine(
       val buffer = buffers[index % DOUBLE_BUFFER_COUNT]
       index++
       val read = record.read(buffer, 0, CHUNK_SAMPLES)
-      if (read <= 0) break
+      if (read <= 0) {
+        stopForError()
+        break
+      }
       val chunk = buffer.copyOf(read)
       if (!queue.offer(chunk)) {
         queue.poll()
@@ -275,7 +284,10 @@ class AudioLoopbackEngine(
       val chunk = queue.poll(PLAYBACK_POLL_TIMEOUT_MS, TimeUnit.MILLISECONDS) ?: continue
       maybeEmitLevel(chunk)
       applyGain(chunk)
-      if (track.write(chunk, 0, chunk.size) <= 0) break
+      if (track.write(chunk, 0, chunk.size) <= 0) {
+        stopForError()
+        break
+      }
     }
   }
 

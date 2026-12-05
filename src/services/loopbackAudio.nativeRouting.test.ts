@@ -59,6 +59,12 @@ describe('loopbackAudio native routing', () => {
   it('keeps the playback queue shallow to bound end-to-end latency', () => {
     expect(engineSource).toContain('QUEUE_CAPACITY = 4');
   });
+
+  it('stops with the error reason when a capture or playback call fails', () => {
+    expect(engineSource).toContain('REASON_ERROR = "error"');
+    expect(engineSource).toContain('stopForError()');
+    expect(engineSource).toContain('stopForReason(REASON_ERROR)');
+  });
 });
 
 describe('loopbackAudio native output monitoring', () => {

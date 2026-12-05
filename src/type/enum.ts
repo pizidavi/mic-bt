@@ -12,6 +12,7 @@ export enum LOOPBACK_STATE {
 export enum LOOPBACK_STOP_REASON {
   FOCUS_LOSS = 'focus-loss',
   SPEAKER_DISCONNECTED = 'speaker-disconnected',
+  ERROR = 'error',
 }
 
 export enum PERMISSION_STATE {
