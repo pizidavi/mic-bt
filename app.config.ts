@@ -1,9 +1,9 @@
 // oxlint-disable no-use-before-define
 import type { ConfigContext, ExpoConfig } from 'expo/config';
+import { AndroidConfig, withGradleProperties } from 'expo/config-plugins';
 
 import { version } from './package.json';
 
-const NODE_ENV = process.env.NODE_ENV || 'development';
 const env: 'production' | 'preview' | 'development' =
   (process.env.EXPO_PUBLIC_ENVIRONMENT as any) ?? 'development';
 
@@ -40,7 +40,7 @@ function getPermissions(permissions: string[] | undefined = []) {
 }
 
 function getPlugins(plugins: (string | [] | [string] | [string, any])[] | undefined = []) {
-  if (NODE_ENV === 'development')
+  if (env === 'development')
     plugins.push([
       'expo-dev-client',
       {
@@ -48,5 +48,24 @@ function getPlugins(plugins: (string | [] | [string] | [string, any])[] | undefi
       },
     ]);
 
+  const withSizeReduction = (config: ExpoConfig) =>
+    withApkSizeReduction(config, env !== 'development');
+  plugins.push(withSizeReduction as any);
+
   return plugins;
+}
+
+const PRODUCTION_ARCHITECTURES = 'arm64-v8a';
+
+function withApkSizeReduction(config: ExpoConfig, restrictArchitectures: boolean): ExpoConfig {
+  return withGradleProperties(config, props => {
+    if (restrictArchitectures) {
+      props.modResults = AndroidConfig.BuildProperties.updateAndroidBuildProperty(
+        props.modResults,
+        'reactNativeArchitectures',
+        PRODUCTION_ARCHITECTURES,
+      );
+    }
+    return props;
+  });
 }
