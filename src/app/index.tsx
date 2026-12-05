@@ -54,14 +54,16 @@ function App() {
 
   // Render
   return (
-    <BaseScreen as='scroll' className='gap-base' testId={testId('home-screen')}>
+    <BaseScreen as='scroll' className='gap-base justify-between' testId={testId('home-screen')}>
       <BtIndicator btActive={btActive} speakerName={speakerName} />
-      <ToggleButton state={state} busy={busy} onPress={toggle} />
-      <LocaleText
-        testId={testId('home-status')}
-        text={statusText}
-        className={clx('self-center text-h5 font-semibold', STATUS_CLASS[state])}
-      />
+      <View className='gap-base'>
+        <ToggleButton state={state} busy={busy} onPress={toggle} />
+        <LocaleText
+          testId={testId('home-status')}
+          text={statusText}
+          className={clx('self-center text-h5 font-semibold', STATUS_CLASS[state])}
+        />
+      </View>
       {stopped && reason !== null && <StopReasonBanner reason={reason} onRestart={start} />}
       <View className='gap-base bg-surface p-base rounded'>
         <VuMeter testId={testId('home-vu-meter')} level={level} />
