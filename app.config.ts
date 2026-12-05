@@ -59,6 +59,7 @@ function getPlugins(plugins: (string | [] | [string] | [string, any])[] | undefi
 const PRODUCTION_ARCHITECTURES = 'arm64-v8a';
 const GRADLE_PROPERTIES: Record<string, string> = {
   'android.enableShrinkResourcesInReleaseBuilds': 'true',
+  'expo.useLegacyPackaging': 'true',
 };
 
 function withApkSizeReduction(config: ExpoConfig, restrictArchitectures: boolean): ExpoConfig {
