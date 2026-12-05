@@ -260,17 +260,13 @@ class AudioLoopbackEngine(
 
   private fun captureLoop(record: AudioRecord) {
     Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
-    val buffers = Array(DOUBLE_BUFFER_COUNT) { ShortArray(CHUNK_SAMPLES) }
-    var index = 0
     while (running.get()) {
-      val buffer = buffers[index % DOUBLE_BUFFER_COUNT]
-      index++
-      val read = record.read(buffer, 0, CHUNK_SAMPLES)
+      val chunk = ShortArray(CHUNK_SAMPLES)
+      val read = record.read(chunk, 0, CHUNK_SAMPLES)
       if (read <= 0) {
         stopForError()
         break
       }
-      val chunk = buffer.copyOf(read)
       if (!queue.offer(chunk)) {
         queue.poll()
         queue.offer(chunk)
