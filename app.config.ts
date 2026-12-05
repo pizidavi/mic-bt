@@ -1,9 +1,8 @@
 // oxlint-disable no-use-before-define
+import 'tsx/cjs';
 import type { ConfigContext, ExpoConfig } from 'expo/config';
-import { AndroidConfig, withAppBuildGradle, withGradleProperties } from 'expo/config-plugins';
 
 import { version } from './package.json';
-import { applyLocaleFilters } from './src/util/apk-size.ts';
 
 const env: 'production' | 'preview' | 'development' =
   (process.env.EXPO_PUBLIC_ENVIRONMENT as any) ?? 'development';
@@ -49,37 +48,7 @@ function getPlugins(plugins: (string | [] | [string] | [string, any])[] | undefi
       },
     ]);
 
-  const withSizeReduction = (config: ExpoConfig) =>
-    withApkSizeReduction(config, env !== 'development');
-  plugins.push(withSizeReduction as any);
+  plugins.push('./plugins/apk-size-reduction');
 
   return plugins;
-}
-
-const PRODUCTION_ARCHITECTURES = 'arm64-v8a';
-const GRADLE_PROPERTIES: Record<string, string> = {
-  'android.enableShrinkResourcesInReleaseBuilds': 'true',
-  'expo.useLegacyPackaging': 'true',
-  'expo.gif.enabled': 'false',
-  'expo.webp.enabled': 'false',
-};
-
-function withApkSizeReduction(config: ExpoConfig, restrictArchitectures: boolean): ExpoConfig {
-  const withProperties = withGradleProperties(config, props => {
-    const properties = restrictArchitectures
-      ? { reactNativeArchitectures: PRODUCTION_ARCHITECTURES, ...GRADLE_PROPERTIES }
-      : GRADLE_PROPERTIES;
-    for (const [name, value] of Object.entries(properties)) {
-      props.modResults = AndroidConfig.BuildProperties.updateAndroidBuildProperty(
-        props.modResults,
-        name,
-        value,
-      );
-    }
-    return props;
-  });
-  return withAppBuildGradle(withProperties, props => {
-    props.modResults.contents = applyLocaleFilters(props.modResults.contents);
-    return props;
-  });
 }
