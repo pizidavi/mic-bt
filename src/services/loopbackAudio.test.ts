@@ -144,6 +144,25 @@ describe('loopbackAudio', () => {
       });
     });
 
+    it('maps an unknown stop reason to the error reason', () => {
+      const listener = vi.fn();
+      const emitters: Array<(event: { state: string }) => void> = [];
+      nativeMock.addListener.mockImplementation((_name, emit) => {
+        emitters.push(emit);
+        return { remove: vi.fn() };
+      });
+
+      loopbackAudio.onStateChanged(listener);
+      const [emit] = emitters;
+
+      emit({ state: 'stopped:something-new' });
+
+      expect(listener).toHaveBeenLastCalledWith({
+        state: LOOPBACK_STATE.STOPPED,
+        reason: LOOPBACK_STOP_REASON.ERROR,
+      });
+    });
+
     it('falls back to idle on unknown native state events', () => {
       const listener = vi.fn();
       const emitters: Array<(event: { state: string }) => void> = [];
