@@ -22,6 +22,8 @@ Built using React Native and Expo.
 - `src/type/enum.ts` - TypeScript enums
 - `src/type/entity.ts` - TypeScript entitys
 - `src/util/` - Utility functions
+- `modules/` - Expo modules to configure the app
+- `plugins/` - Expo plugins to configure the app
 
 ## Docs
 

@@ -1,40 +1,63 @@
 import type { ExpoConfig } from 'expo/config';
-import { AndroidConfig, withAppBuildGradle, withGradleProperties } from 'expo/config-plugins';
+import {
+  AndroidConfig,
+  type ConfigPlugin,
+  withAppBuildGradle,
+  withGradleProperties,
+} from 'expo/config-plugins';
 
 const PRODUCTION_ARCHITECTURES = 'arm64-v8a';
-const LOCALES = ['en', 'it'];
-const GRADLE_PROPERTIES: Record<string, string> = {
-  'android.enableShrinkResourcesInReleaseBuilds': 'true',
-  'expo.useLegacyPackaging': 'true',
-  'expo.gif.enabled': 'false',
-  'expo.webp.enabled': 'false',
+const DEFAULT_LOCALES = ['en'];
+
+export type ApkSizeReductionConfig = {
+  locales?: string[];
+  enableGif?: boolean;
+  enableWebp?: boolean;
 };
 
-function applyLocaleFilters(contents: string): string {
+export function getGradleProperties(props: ApkSizeReductionConfig, restrictArchitectures: boolean) {
+  const properties: Record<string, string> = {
+    'android.enableShrinkResourcesInReleaseBuilds': 'true',
+    'expo.useLegacyPackaging': 'true',
+    'expo.gif.enabled': String(props.enableGif ?? false),
+    'expo.webp.enabled': String(props.enableWebp ?? false),
+  };
+  return restrictArchitectures
+    ? { reactNativeArchitectures: PRODUCTION_ARCHITECTURES, ...properties }
+    : properties;
+}
+
+export function applyLocaleFilters(contents: string, locales: string[]): string {
   if (contents.includes('localeFilters')) return contents;
   return contents.replace(
     'androidResources {',
-    `androidResources {\n        localeFilters.addAll(${JSON.stringify(LOCALES)})`,
+    `androidResources {\n        localeFilters.addAll(${JSON.stringify(locales)})`,
   );
 }
 
-export default function withApkSizeReduction(config: ExpoConfig): ExpoConfig {
+const withApkSizeReduction: ConfigPlugin<ApkSizeReductionConfig> = (
+  config: ExpoConfig,
+  props: ApkSizeReductionConfig = {},
+) => {
   const restrictArchitectures = process.env.EXPO_PUBLIC_ENVIRONMENT !== 'development';
-  const withProperties = withGradleProperties(config, props => {
-    const properties = restrictArchitectures
-      ? { reactNativeArchitectures: PRODUCTION_ARCHITECTURES, ...GRADLE_PROPERTIES }
-      : GRADLE_PROPERTIES;
-    for (const [name, value] of Object.entries(properties)) {
-      props.modResults = AndroidConfig.BuildProperties.updateAndroidBuildProperty(
-        props.modResults,
+  const withProperties = withGradleProperties(config, gradleProps => {
+    for (const [name, value] of Object.entries(getGradleProperties(props, restrictArchitectures))) {
+      gradleProps.modResults = AndroidConfig.BuildProperties.updateAndroidBuildProperty(
+        gradleProps.modResults,
         name,
         value,
       );
     }
-    return props;
+    return gradleProps;
   });
-  return withAppBuildGradle(withProperties, props => {
-    props.modResults.contents = applyLocaleFilters(props.modResults.contents);
-    return props;
+  const locales = props.locales ?? DEFAULT_LOCALES;
+  return withAppBuildGradle(withProperties, buildGradleProps => {
+    buildGradleProps.modResults.contents = applyLocaleFilters(
+      buildGradleProps.modResults.contents,
+      locales,
+    );
+    return buildGradleProps;
   });
-}
+};
+
+export default withApkSizeReduction;
