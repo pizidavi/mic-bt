@@ -3,7 +3,9 @@ import 'tsx/cjs';
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 import { version } from './package.json';
+import type { ApkSizeReductionConfig } from './plugins/apk-size-reduction';
 
+const NODE_ENV = process.env.NODE_ENV ?? 'development';
 const env: 'production' | 'preview' | 'development' =
   (process.env.EXPO_PUBLIC_ENVIRONMENT as any) ?? 'development';
 
@@ -40,15 +42,22 @@ function getPermissions(permissions: string[] | undefined = []) {
 }
 
 function getPlugins(plugins: (string | [] | [string] | [string, any])[] | undefined = []) {
-  if (env === 'development')
+  plugins.push([
+    './plugins/apk-size-reduction',
+    {
+      locales: ['en', 'it'],
+      enableGif: false,
+      enableWebp: false,
+    } satisfies ApkSizeReductionConfig,
+  ]);
+
+  if (NODE_ENV === 'development')
     plugins.push([
       'expo-dev-client',
       {
         launchMode: 'most-recent',
       },
     ]);
-
-  plugins.push('./plugins/apk-size-reduction');
 
   return plugins;
 }
